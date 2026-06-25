@@ -1,0 +1,35 @@
+# Phase 0 profiling on REAL benchmark data (Hugging Face).
+#
+# Requires the [data] extra (`uv pip install -e '.[data]'`) and network access to download
+# GSM8K / MMLU / HumanEval. Per-item difficulty tiers are graded inside eval/datasets.py.
+#
+# Run the same three Phase-0 commands with this config to produce records/table/labels on
+# real data, then train the classifier and run the router eval against them.
+
+lanes_config: configs/lanes.yaml
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 80
+    - name: mmlu
+      count: 80
+    - name: humaneval
+      count: 40
+  limit: null
+
+scorers:
+  qa: exact_match
+  reason: numeric_match
+  knowledge: multiple_choice
+  code: code_exec
+  summarize: llm_judge
+
+tau: 0.5
+seed: 1234
+output_dir: outputs_hf
+
+tracking:
+  enabled: false
+  experiment: quantroute-phase0-hf

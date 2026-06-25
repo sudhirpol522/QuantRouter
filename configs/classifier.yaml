@@ -1,0 +1,16 @@
+# Phase 2: learned-classifier training configuration.
+
+# Dataset to train/evaluate on. Defaults to the bundled offline mix; switch to the HF mix
+# (see configs/profiling_hf.yaml) for the real-data run.
+dataset:
+  source: bundled
+  path: data/eval_sample.jsonl
+  limit: null
+
+# Seeded held-out split for the learned-vs-heuristic comparison.
+test_frac: 0.25
+seed: 1234
+
+# Where to write the trained model + the comparison report.
+model_path: outputs/classifier_model.joblib
+report_path: outputs/classifier_report.json

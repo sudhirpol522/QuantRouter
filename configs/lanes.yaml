@@ -1,0 +1,66 @@
+# Lane definitions: the same base model served at multiple quantizations.
+#
+# In Phase 0 (offline, on a Mac) the MockBackend uses the simulation knobs below
+# (rel_cost / base_latency_ms / ms_per_token / quality_by_tier). When you move to a
+# real GPU, switch `backend` to `openai_compat`, set `endpoint`, and the simulation
+# knobs are ignored for quality (real scoring takes over) - keep `rel_cost` to encode
+# measured GPU-seconds per request.
+#
+# difficulty tiers used throughout: trivial < easy < medium < hard
+
+lanes:
+  - id: llama3-8b@fp16
+    base_model: meta-llama/Meta-Llama-3-8B-Instruct
+    quant: fp16
+    backend: mock
+    endpoint: null
+    rel_cost: 1.0            # reference: 1.0 GPU-second-equivalent per 1k output tokens
+    base_latency_ms: 120.0
+    ms_per_token: 14.0
+    quality_by_tier:         # simulated P(correct) per tier for MockBackend
+      trivial: 0.99
+      easy: 0.96
+      medium: 0.90
+      hard: 0.78
+
+  - id: llama3-8b@awq-4bit
+    base_model: meta-llama/Meta-Llama-3-8B-Instruct
+    quant: awq-4bit
+    backend: mock
+    endpoint: null
+    rel_cost: 0.42           # ~4-bit weights -> much cheaper / faster
+    base_latency_ms: 90.0
+    ms_per_token: 8.0
+    quality_by_tier:
+      trivial: 0.99
+      easy: 0.95
+      medium: 0.85
+      hard: 0.66
+
+  - id: llama3-8b@gptq-4bit
+    base_model: meta-llama/Meta-Llama-3-8B-Instruct
+    quant: gptq-4bit
+    backend: mock
+    endpoint: null
+    rel_cost: 0.45
+    base_latency_ms: 95.0
+    ms_per_token: 8.5
+    quality_by_tier:
+      trivial: 0.99
+      easy: 0.95
+      medium: 0.84
+      hard: 0.63
+
+  - id: qwen2.5-3b@fp16
+    base_model: Qwen/Qwen2.5-3B-Instruct
+    quant: fp16
+    backend: mock
+    endpoint: null
+    rel_cost: 0.20           # genuinely smaller model: bottom lane for trivial queries
+    base_latency_ms: 60.0
+    ms_per_token: 5.0
+    quality_by_tier:
+      trivial: 0.98
+      easy: 0.90
+      medium: 0.70
+      hard: 0.45

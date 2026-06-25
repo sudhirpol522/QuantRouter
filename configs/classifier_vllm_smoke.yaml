@@ -1,0 +1,18 @@
+# SMOKE TEST classifier training (matches configs/profiling_vllm_smoke.yaml counts).
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 8
+    - name: mmlu
+      count: 8
+    - name: humaneval
+      count: 4
+  limit: null
+
+test_frac: 0.25
+seed: 1234
+
+model_path: outputs_vllm_smoke/classifier_model.joblib
+report_path: outputs_vllm_smoke/classifier_report.json

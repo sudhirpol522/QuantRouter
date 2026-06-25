@@ -1,0 +1,47 @@
+# Phase 2 router evaluation: learned classifier + sampled judge + escalation + recalibration.
+#
+# Prereqs (offline, on bundled data):
+#   quantroute-profile --config configs/profiling.yaml
+#   quantroute-table   --config configs/profiling.yaml
+#   quantroute-train-classifier --config configs/classifier.yaml
+#   quantroute-route-eval --config configs/router_phase2.yaml
+
+profile_table: outputs/cost_quality_table.csv
+records: outputs/records.jsonl
+labels: outputs/prompt_labels.jsonl
+
+dataset:
+  source: bundled
+  path: data/eval_sample.jsonl
+  limit: null
+
+tau_grid:
+  start: 0.0
+  stop: 1.0
+  step: 0.05
+
+random_seed: 1234
+retention_target: 0.95
+output_dir: outputs
+
+# Use the trained learned classifier (falls back to heuristic if type: heuristic).
+classifier:
+  type: learned
+  model_path: outputs/classifier_model.joblib
+
+# Sampled judge + escalation safety net.
+judge:
+  enabled: true
+  backend: mock          # mock (offline) | openai_compat (real LLM-as-judge)
+  accuracy: 0.9          # MockJudge: probability it reports the true verdict
+  good_threshold: 0.5
+  cost: 0.02             # judge cost per sampled request (GPU-seconds-equivalent)
+  latency_ms: 40.0
+  sample_rate: 0.05      # fixed fraction judged even when confident
+  low_confidence_threshold: 0.4   # always judge below this classifier confidence
+  escalate: true
+
+# Feed judged quality back into the router profile (EMA).
+recalibration:
+  enabled: true
+  alpha: 0.3

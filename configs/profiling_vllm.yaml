@@ -1,0 +1,39 @@
+# Phase 0 profiling against the real vLLM Qwen lanes (configs/lanes_vllm.yaml).
+#
+# Prereqs:
+#   - the three vLLM servers are up (see configs/lanes_vllm.yaml header),
+#   - reachable on localhost:8000/8001/8002 (on the box, or via SSH tunnel),
+#   - the [data] extra installed for the HF benchmark mix: uv pip install -e '.[data]'.
+#
+# Run:
+#   quantroute-profile --config configs/profiling_vllm.yaml
+#   quantroute-table   --config configs/profiling_vllm.yaml
+#   quantroute-plots   --config configs/profiling_vllm.yaml
+
+lanes_config: configs/lanes_vllm.yaml
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 80
+    - name: mmlu
+      count: 80
+    - name: humaneval
+      count: 40
+  limit: null
+
+scorers:
+  qa: exact_match
+  reason: numeric_match
+  knowledge: multiple_choice
+  code: code_exec
+  summarize: llm_judge
+
+tau: 0.5
+seed: 1234
+output_dir: outputs_vllm
+
+tracking:
+  enabled: false
+  experiment: quantroute-vllm

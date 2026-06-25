@@ -1,0 +1,28 @@
+# Phase 1 router evaluation configuration.
+#
+# All inputs are Phase-0 artifacts: the cost-quality table is the router's profile, and the
+# records are replayed to score routing decisions without re-running any backend.
+
+profile_table: outputs/cost_quality_table.csv
+records: outputs/records.jsonl
+labels: outputs/prompt_labels.jsonl
+
+# Reuse the same eval mix that was profiled in Phase 0.
+dataset:
+  source: bundled
+  path: data/eval_sample.jsonl
+  limit: null
+
+# Threshold sweep that traces the Pareto curve.
+tau_grid:
+  start: 0.0
+  stop: 1.0
+  step: 0.05
+
+# Baseline randomness (deterministic per request_id given this seed).
+random_seed: 1234
+
+# Headline operating point = cheapest router setting retaining >= this fraction of FP16 quality.
+retention_target: 0.95
+
+output_dir: outputs

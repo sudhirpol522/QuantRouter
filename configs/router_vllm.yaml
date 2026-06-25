@@ -1,0 +1,58 @@
+# Phase 1/2 router evaluation against the real vLLM Qwen run (outputs_vllm/).
+#
+# Replays the profiled records (no new backend calls for routing), then optionally runs the
+# real LLM-as-judge against the fp16 lane on a sampled subset.
+#
+# Run after profiling + table + train:
+#   quantroute-route-eval --config configs/router_vllm.yaml
+#   quantroute-dashboard  --outputs outputs_vllm
+
+profile_table: outputs_vllm/cost_quality_table.csv
+records: outputs_vllm/records.jsonl
+labels: outputs_vllm/prompt_labels.jsonl
+
+# Lane endpoints, used only by `quantroute-infer` for live routing+generation.
+lanes_config: configs/lanes_vllm.yaml
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 80
+    - name: mmlu
+      count: 80
+    - name: humaneval
+      count: 40
+  limit: null
+
+tau_grid:
+  start: 0.0
+  stop: 1.0
+  step: 0.05
+
+random_seed: 1234
+retention_target: 0.95
+output_dir: outputs_vllm
+
+# Use the learned classifier trained on the same mix.
+classifier:
+  type: learned
+  model_path: outputs_vllm/classifier_model.joblib
+
+# Real LLM-as-judge over the fp16 lane (port 8000). Set enabled: false to skip the judge and
+# just produce the learned-classifier router curve.
+judge:
+  enabled: true
+  backend: openai_compat
+  endpoint: http://localhost:8000/v1   # fp16 lane (the strong verifier)
+  api_model: qwen-fp16                 # must match --served-model-name
+  good_threshold: 0.5
+  cost: 0.0                            # 0 -> use the judge call's real token cost
+  latency_ms: 0.0
+  sample_rate: 0.05
+  low_confidence_threshold: 0.4
+  escalate: true
+
+recalibration:
+  enabled: true
+  alpha: 0.3

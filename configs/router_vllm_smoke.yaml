@@ -1,0 +1,45 @@
+# SMOKE TEST router eval (matches configs/profiling_vllm_smoke.yaml counts + outputs).
+
+profile_table: outputs_vllm_smoke/cost_quality_table.csv
+records: outputs_vllm_smoke/records.jsonl
+labels: outputs_vllm_smoke/prompt_labels.jsonl
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 8
+    - name: mmlu
+      count: 8
+    - name: humaneval
+      count: 4
+  limit: null
+
+tau_grid:
+  start: 0.0
+  stop: 1.0
+  step: 0.05
+
+random_seed: 1234
+retention_target: 0.95
+output_dir: outputs_vllm_smoke
+
+classifier:
+  type: learned
+  model_path: outputs_vllm_smoke/classifier_model.joblib
+
+judge:
+  enabled: true
+  backend: openai_compat
+  endpoint: http://localhost:8000/v1
+  api_model: qwen-fp16
+  good_threshold: 0.5
+  cost: 0.0
+  latency_ms: 0.0
+  sample_rate: 0.05
+  low_confidence_threshold: 0.4
+  escalate: true
+
+recalibration:
+  enabled: true
+  alpha: 0.3

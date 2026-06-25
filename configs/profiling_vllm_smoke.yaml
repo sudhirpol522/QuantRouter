@@ -1,0 +1,31 @@
+# SMOKE TEST: tiny version of profiling_vllm.yaml to validate the full pipeline cheaply
+# (8 + 8 + 4 = 20 prompts x 3 lanes = 60 generations) before the real run.
+# Writes to outputs_vllm_smoke/ so it never clobbers a real run.
+
+lanes_config: configs/lanes_vllm.yaml
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 8
+    - name: mmlu
+      count: 8
+    - name: humaneval
+      count: 4
+  limit: null
+
+scorers:
+  qa: exact_match
+  reason: numeric_match
+  knowledge: multiple_choice
+  code: code_exec
+  summarize: llm_judge
+
+tau: 0.5
+seed: 1234
+output_dir: outputs_vllm_smoke
+
+tracking:
+  enabled: false
+  experiment: quantroute-vllm-smoke

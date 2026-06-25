@@ -1,0 +1,56 @@
+# Real vLLM lanes: Qwen2.5-7B-Instruct served at three quantizations.
+#
+# This is the project thesis in its purest form - the SAME base model across
+# fp16 / AWQ-4bit / GPTQ-4bit, so the only thing changing per lane is the quantization.
+#
+# Launch (on the GPU box), one vLLM server per lane:
+#   tmux new -s fp16
+#   vllm serve Qwen/Qwen2.5-7B-Instruct \
+#     --port 8000 --gpu-memory-utilization 0.45 --max-model-len 4096 \
+#     --served-model-name qwen-fp16
+#   tmux new -s awq
+#   vllm serve Qwen/Qwen2.5-7B-Instruct-AWQ \
+#     --quantization awq_marlin --port 8001 --gpu-memory-utilization 0.22 \
+#     --max-model-len 4096 --served-model-name qwen-awq
+#   tmux new -s gptq
+#   vllm serve Qwen/Qwen2.5-7B-Instruct-GPTQ-Int4 \
+#     --quantization gptq_marlin --port 8002 --gpu-memory-utilization 0.22 \
+#     --max-model-len 4096 --served-model-name qwen-gptq
+#
+# Endpoints assume you run the QuantRoute pipeline on the box (localhost) OR from your
+# Mac through an SSH tunnel:
+#   ssh -i ~/Downloads/default.pem \
+#     -L 8000:localhost:8000 -L 8001:localhost:8001 -L 8002:localhost:8002 \
+#     ubuntu@<box-ip>
+#
+# api_model MUST equal each server's --served-model-name (that's what vLLM matches on).
+# rel_cost is a placeholder; calibrate to measured GPU-seconds per 1k output tokens
+# (4-bit decodes faster than fp16, hence the lower numbers).
+
+lanes:
+  # rel_cost calibrated from a 200-prompt run on 1x A100-40GB: mean ms/token was
+  # fp16 12.55, awq 5.69, gptq 5.69 (single-threaded profiling, so ms/token ~= GPU-seconds
+  # per output token). rel_cost = lane_ms_per_token / fp16_ms_per_token.
+  - id: qwen2.5-7b@fp16
+    base_model: Qwen/Qwen2.5-7B-Instruct
+    api_model: qwen-fp16
+    quant: fp16
+    backend: openai_compat
+    endpoint: http://localhost:8000/v1
+    rel_cost: 1.0
+
+  - id: qwen2.5-7b@awq-4bit
+    base_model: Qwen/Qwen2.5-7B-Instruct
+    api_model: qwen-awq
+    quant: awq-4bit
+    backend: openai_compat
+    endpoint: http://localhost:8001/v1
+    rel_cost: 0.453
+
+  - id: qwen2.5-7b@gptq-4bit
+    base_model: Qwen/Qwen2.5-7B-Instruct
+    api_model: qwen-gptq
+    quant: gptq-4bit
+    backend: openai_compat
+    endpoint: http://localhost:8002/v1
+    rel_cost: 0.454

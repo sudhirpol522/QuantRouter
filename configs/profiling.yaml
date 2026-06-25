@@ -1,0 +1,34 @@
+# Phase 0 profiling configuration.
+
+lanes_config: configs/lanes.yaml
+
+# Dataset selection.
+#   source: "bundled" loads data/eval_sample.jsonl (offline, default).
+#           "hf" loads from Hugging Face via eval/datasets.py (needs the [data] extra).
+dataset:
+  source: bundled
+  path: data/eval_sample.jsonl
+  limit: null            # cap number of prompts (null = all)
+
+# Scorer mapping: which scorer to use per task_type found in the dataset.
+# Available: exact_match, numeric_match, multiple_choice, code_exec, llm_judge
+scorers:
+  qa: exact_match
+  reason: numeric_match
+  knowledge: multiple_choice
+  code: code_exec
+  summarize: llm_judge
+
+# "good enough" threshold: a lane is acceptable for a prompt if score >= tau.
+tau: 0.5
+
+# Determinism for the MockBackend's simulated correctness draws.
+seed: 1234
+
+# Where artifacts are written.
+output_dir: outputs
+
+# Optional MLflow tracking (requires the [track] extra). Disabled by default.
+tracking:
+  enabled: false
+  experiment: quantroute-phase0

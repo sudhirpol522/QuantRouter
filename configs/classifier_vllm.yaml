@@ -1,0 +1,22 @@
+# Phase 2: train the learned classifier on the SAME HF mix used for the vLLM profiling run.
+#
+# The HF loaders select items deterministically (seed + fixed slice), so the items here match
+# those profiled by configs/profiling_vllm.yaml. Run after the vLLM Phase-0 step:
+#   quantroute-train-classifier --config configs/classifier_vllm.yaml
+
+dataset:
+  source: hf
+  mix:
+    - name: gsm8k
+      count: 80
+    - name: mmlu
+      count: 80
+    - name: humaneval
+      count: 40
+  limit: null
+
+test_frac: 0.25
+seed: 1234
+
+model_path: outputs_vllm/classifier_model.joblib
+report_path: outputs_vllm/classifier_report.json
